@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#090C10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Controle Financeiro — mês a mês</title>
+<style>
+:root{
+  --bg:#090C10; --panel:#10151C; --raise:#161D26; --line:#1E2833; --line2:#28343F;
+  --txt:#DDE5EC; --dim:#7A8A9B; --dim2:#586878;
+  --pos:#3FD6A8; --neg:#FF6E5E; --warn:#F5B14C;
+  --c-moradia:#4F8BF0; --c-transporte:#F5B14C; --c-vida:#E8618C; --c-divida:#FF6E5E;
+  --c-saude:#3FD6A8; --c-servicos:#9B87F5; --c-seguros:#4FC3E8; --c-educacao:#B8CC4A;
+  --c-compras:#C77DE8; --c-viagens:#45C7B8; --c-pets:#F09A9A; --c-invest:#7DE0B0;
+  --c-outros:#6D7C8C;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt); font-family:var(--sans);
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 500px at 12% -8%, #131C27 0%, transparent 62%);
+  padding-bottom:calc(62px + env(safe-area-inset-bottom));
+  overscroll-behavior-y:none;
+}
+input,select,textarea{font-size:16px}   /* impede o zoom automático do iOS ao focar */
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+:focus-visible{outline:2px solid var(--pos);outline-offset:2px;border-radius:4px}
+::selection{background:#2C4A63}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);font-weight:600}
+
+/* ---------- topo ---------- */
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px}
+header{
+  position:sticky;top:0;z-index:40;
+  background:rgba(9,12,16,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);
+}
+.top{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.1;margin-right:auto}
+.brand b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.brand span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);font-weight:600}
+
+.navmes{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px}
+.navmes button.arrow{width:32px;height:32px;border-radius:8px;color:var(--dim);font-size:15px;display:grid;place-items:center;transition:.15s}
+.navmes button.arrow:hover{background:var(--raise);color:var(--txt)}
+.navmes button.arrow:disabled{opacity:.25;cursor:default}
+.navmes .sep{width:1px;height:18px;background:var(--line2);margin:0 3px;flex:none}
+.navmes .mais{color:var(--pos)}
+.navmes .mais:hover:not(:disabled){background:#0F1A17;color:var(--pos)}
+.navmes .menos:hover{background:#241413;color:var(--neg)}
+#mesAtual{
+  min-width:158px;height:32px;border-radius:8px;background:transparent;border:none;
+  appearance:none;-webkit-appearance:none;text-align-last:center;
+  text-align:center;font-family:var(--mono);font-size:14px;font-weight:600;letter-spacing:.04em;
+  padding:0 6px;cursor:pointer;
+}
+#mesAtual:hover{background:var(--raise)}
+#mesAtual option{background:#10151C;color:var(--txt)}
+
+.status{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+  padding:5px 10px;border-radius:20px;border:1px solid;white-space:nowrap}
+.st-planilha{color:#7FA9E8;border-color:#2B4568;background:#121D2C}
+.st-base{color:var(--pos);border-color:#255445;background:#0F1A17}
+.st-editado{color:var(--warn);border-color:#4A3A1C;background:#241D0F}
+.st-projetado{color:var(--dim);border-color:var(--line2);background:#141A21}
+
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{
+  padding:7px 13px;border-radius:9px;background:var(--panel);border:1px solid var(--line);
+  color:var(--dim);font-size:12px;font-weight:600;transition:.15s;white-space:nowrap
+}
+.btn:hover{background:var(--raise);color:var(--txt);border-color:var(--line2)}
+.btn.on{background:#13251F;color:var(--pos);border-color:#255445}
+
+/* ---------- kpis ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--k,var(--line2))}
+.kpi .v{font-family:var(--mono);font-size:25px;font-weight:600;letter-spacing:-.035em;margin-top:5px;line-height:1.1}
+.kpi .sub{font-size:11px;color:var(--dim2);margin-top:3px;font-family:var(--mono)}
+.kpi .v small{font-size:13px;color:var(--dim2);font-weight:500;margin-right:2px}
+
+/* ---------- régua (assinatura) ---------- */
+.regua{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;margin-bottom:14px}
+.regua-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.regua-head .hint{font-size:11px;color:var(--dim2);margin-left:auto;font-family:var(--mono)}
+.bar{height:26px;border-radius:7px;overflow:hidden;display:flex;background:#0C1116;border:1px solid var(--line);position:relative}
+.bar .seg{height:100%;transition:width .45s cubic-bezier(.4,0,.2,1);position:relative}
+.bar .seg:hover{filter:brightness(1.25)}
+.bar .sobra{background:repeating-linear-gradient(135deg,#131A21 0 7px,#0F151B 7px 14px);flex:1}
+.bar .estouro{background:repeating-linear-gradient(135deg,#FF6E5E 0 5px,#B8483C 5px 10px)}
+.leg{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:11px}
+.leg i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:1px}
+.leg span{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.leg span b{color:var(--txt);font-weight:600}
+
+/* ---------- grid principal ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.card>h3{
+  margin:0;padding:13px 16px;display:flex;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--dim);
+  border-bottom:1px solid var(--line);
+}
+.card>h3 .tot{margin-left:auto;font-family:var(--mono);font-size:14px;letter-spacing:0;text-transform:none}
+.card .body{padding:8px 10px 12px}
+
+/* linhas editáveis */
+.row{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:8px;transition:.12s}
+.row:hover{background:#131A22}
+.row .dot{width:7px;height:7px;border-radius:2px;flex:none}
+.row input.nome{
+  flex:1;min-width:0;background:transparent;border:none;padding:5px 4px;border-radius:6px;
+  font-size:13px;text-transform:uppercase;letter-spacing:.02em;
+}
+.row input.nome:hover,.row input.val:hover{background:#182029}
+.row input.nome:focus,.row input.val:focus{background:#1B2431;outline:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.row input.val{
+  width:104px;flex:none;text-align:right;background:transparent;border:none;padding:5px 6px;border-radius:6px;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;
+}
+.row select.cat{
+  width:34px;flex:none;background:transparent;border:1px solid transparent;border-radius:6px;
+  padding:4px 2px;font-size:11px;color:var(--dim2);cursor:pointer;text-align:center;
+}
+.row select.cat:hover{border-color:var(--line2);color:var(--txt)}
+.row select.cat option{background:#161D26;color:var(--txt)}
+.row .del{width:24px;height:24px;flex:none;border-radius:6px;color:#3D4C5B;font-size:15px;line-height:1;transition:.12s}
+.row .del:hover{background:#2A1A1A;color:var(--neg)}
+.grupo{margin:8px 0 4px}
+.grupo-h{display:flex;align-items:center;gap:8px;padding:5px 8px;cursor:pointer;border-radius:7px}
+.grupo-h:hover{background:#131A22}
+.grupo-h .nm{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--dim)}
+.grupo-h .vl{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dim);font-weight:600}
+.grupo-h .caret{color:var(--dim2);font-size:9px;transition:transform .2s}
+.grupo.fechado .caret{transform:rotate(-90deg)}
+.grupo.fechado .grupo-b{display:none}
+.addbtn{
+  width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px dashed var(--line2);
+  color:var(--dim2);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;transition:.15s
+}
+.addbtn:hover{border-color:var(--pos);color:var(--pos);background:#0F1A17}
+
+/* vida */
+.vida-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 4px 0}
+.vitem{display:flex;align-items:center;gap:9px;padding:9px 11px;background:#131A22;border:1px solid var(--line);border-radius:10px;transition:.15s}
+.vitem:hover{border-color:var(--line2)}
+.vitem .ic{font-size:15px;flex:none;filter:saturate(.85)}
+.vitem .t{flex:1;min-width:0}
+.vitem .t b{display:block;font-size:12px;font-weight:600;line-height:1.25}
+.vitem .t span{font-size:10px;color:var(--dim2);font-family:var(--mono)}
+.vitem input{
+  width:82px;flex:none;text-align:right;background:transparent;border:none;border-radius:6px;padding:4px 5px;
+  font-family:var(--mono);font-size:13px;font-weight:600;color:var(--c-vida)
+}
+.vitem input:hover{background:#1B2431}
+.vitem input:focus{background:#1B2431;outline:none;box-shadow:inset 0 0 0 1px #4A2E3A}
+.est{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--warn);
+  border:1px solid #4A3A1C;background:#241D0F;padding:3px 7px;border-radius:5px}
+
+/* caixotes */
+.caixotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding:4px}
+.cx{
+  background:#131A22;border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+  position:relative;overflow:hidden;transition:.16s;text-align:left;width:100%
+}
+.cx:hover{transform:translateY(-2px);border-color:var(--line2);background:#161E27}
+.cx .top{display:flex;align-items:center;gap:6px}
+.cx .nm{font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--dim)}
+.cx .vl{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:6px;letter-spacing:-.03em}
+.cx .pc{font-family:var(--mono);font-size:10px;color:var(--dim2);margin-top:1px}
+.cx .fill{position:absolute;left:0;bottom:0;height:2px;opacity:.85}
+.cx.vazio{opacity:.42}
+
+/* donut + ranking */
+.donutwrap{display:flex;align-items:center;gap:16px;padding:6px 12px 12px}
+.donut{flex:none}
+.rank{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.rk{display:flex;align-items:center;gap:8px;font-size:11px}
+.rk .nm{width:78px;flex:none;color:var(--dim);text-transform:uppercase;font-size:10px;letter-spacing:.06em;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .tr{flex:1;height:6px;background:#0D1319;border-radius:3px;overflow:hidden}
+.rk .tr i{display:block;height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.rk .vl{width:66px;flex:none;text-align:right;font-family:var(--mono);font-size:11px;color:var(--txt);font-weight:600}
+
+/* projeção */
+.drawer{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0C1117;
+  border-top:1px solid var(--line2);box-shadow:0 -22px 60px rgba(0,0,0,.72);
+  transform:translateY(101%);transition:transform .34s cubic-bezier(.4,0,.2,1);max-height:82vh;overflow:auto
+}
+.drawer.open{transform:translateY(0)}
+.drawer .dh{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:#0C1117;z-index:2;flex-wrap:wrap}
+.drawer .dh b{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+.drawer .dc{padding:16px 20px calc(26px + env(safe-area-inset-bottom))}
+.projgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px;margin-top:16px}
+.pm{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;text-align:left;transition:.14s;width:100%}
+.pm:hover{border-color:var(--line2);background:var(--raise)}
+.pm.atual{border-color:var(--pos);background:#0F1A17}
+.pm .m{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+.pm .s{font-family:var(--mono);font-size:13px;font-weight:600;margin-top:3px}
+.pm .a{font-family:var(--mono);font-size:9px;color:var(--dim2);margin-top:1px}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(9,12,16,.94);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding:8px 20px calc(8px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tabbar .mini{font-size:11px;color:var(--dim2);font-family:var(--mono);margin-right:auto}
+.salvo{font-size:11px;font-weight:600;padding:6px 12px;border-radius:20px;border:1px solid;
+  font-family:var(--mono);white-space:nowrap;transition:.15s;cursor:pointer}
+.sv-ok{color:var(--pos);border-color:#255445;background:#0F1A17}
+.sv-ok::before{content:"●  ";opacity:.9}
+.sv-warn{color:var(--warn);border-color:#4A3A1C;background:#241D0F}
+.sv-warn::before{content:"▲  "}
+.sv-bad{color:var(--neg);border-color:#4A2320;background:#241413}
+.sv-bad::before{content:"▲  "}
+.salvo:hover{filter:brightness(1.35)}
+.pisca{animation:pisca 1.7s ease-in-out infinite}
+@keyframes pisca{50%{opacity:.5}}
+.tabbar .mini b{color:var(--txt)}
+
+/* modal */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(5,8,11,.76);backdrop-filter:blur(5px);
+  display:none;align-items:center;justify-content:center;padding:20px}
+.ov.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:16px;width:min(620px,100%);
+  max-height:86vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.65)}
+.modal h4{margin:0;padding:16px 18px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .mb{padding:12px 14px 18px}
+.modal p.help{font-size:12px;color:var(--dim);margin:2px 6px 12px;line-height:1.55}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--raise);border:1px solid var(--line2);border-radius:10px;padding:10px 18px;
+  font-size:12px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:90}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:1080px){.main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){
+  .wrap{padding:0 12px}.vida-grid{grid-template-columns:1fr}
+  .brand{width:100%}.acts{width:100%}.kpi .v{font-size:21px}
+  .row input.val{width:96px}.donutwrap{flex-direction:column;align-items:stretch}
+  .donut{align-self:center}
+  .navmes{flex:1}
+  #mesAtual{flex:1;min-width:0}
+  .navmes button.arrow{width:40px;height:38px}
+  .row{padding:5px 4px}
+  .row .del{width:30px;height:30px}
+  .row input.nome,.row input.val{padding:8px 5px}
+  .row select.cat{width:40px;padding:7px 2px}
+  .vitem{padding:11px}
+  .vitem input{width:92px;padding:7px 5px}
+  .addbtn{padding:12px}
+  .btn{padding:9px 13px}
+  .tabbar{padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+  .tabbar .mini{width:100%;order:3;font-size:10px;line-height:1.4}
+  .salvo{flex:1;text-align:center}
+  .caixotes{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <div class="brand"><b>Controle financeiro</b><span>Fluxo mensal · fev 23 → dez 27</span></div>
+    <div class="navmes">
+      <button class="arrow" id="prev" aria-label="Mês anterior">‹</button>
+      <select id="mesAtual" class="num" aria-label="Selecionar mês"></select>
+      <button class="arrow" id="next" aria-label="Próximo mês">›</button>
+      <span class="sep"></span>
+      <button class="arrow mais" id="btMais" aria-label="Acrescentar o próximo mês">+</button>
+      <button class="arrow menos" id="btMenos" aria-label="Remover este mês" style="display:none">−</button>
+    </div>
+    <span class="status" id="status">—</span>
+    <div class="acts">
+      <button class="btn" id="btPadrao">Padrão</button>
+      <button class="btn" id="btAplicar">Aplicar padrão</button>
+      <button class="btn" id="btRestaurar">Restaurar</button>
+      <button class="btn" id="btDados">Backup</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="kpis">
+    <div class="kpi" style="--k:var(--pos)"><div class="lbl">Faturamento</div><div class="v num" id="kFat">—</div><div class="sub" id="kFatS"></div></div>
+    <div class="kpi" style="--k:var(--neg)"><div class="lbl">Despesas</div><div class="v num" id="kDesp">—</div><div class="sub" id="kDespS"></div></div>
+    <div class="kpi" id="kpiSaldo" style="--k:var(--pos)"><div class="lbl">Saldo do mês</div><div class="v num" id="kSaldo">—</div><div class="sub" id="kSaldoS"></div></div>
+    <div class="kpi" style="--k:var(--warn)"><div class="lbl">Maior caixote</div><div class="v num" id="kTop">—</div><div class="sub" id="kTopS"></div></div>
+  </div>
+
+  <section class="regua">
+    <div class="regua-head">
+      <span class="lbl">Régua do mês — para onde foi cada real recebido</span>
+      <span class="hint" id="reguaHint"></span>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="leg" id="leg"></div>
+  </section>
+
+  <div class="main">
+    <div>
+      <div class="card">
+        <h3>Faturamento <span class="tot num" id="totRec" style="color:var(--pos)"></span></h3>
+        <div class="body"><div id="listRec"></div>
+          <button class="addbtn" data-add="rec">+ nova entrada</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Despesas <span class="tot num" id="totDesp" style="color:var(--neg)"></span></h3>
+        <div class="body"><div id="listDesp"></div>
+          <button class="addbtn" data-add="desp">+ nova despesa</button></div>
+      </div>
+
+      <div class="card">
+        <h3><i style="width:8px;height:8px;border-radius:2px;background:var(--c-vida);display:inline-block"></i>
+          Vida <span id="vidaEst"></span><span class="tot num" id="totVida" style="color:var(--c-vida)"></span></h3>
+        <div class="body"><div class="vida-grid" id="vidaGrid"></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>Caixotes de despesa</h3>
+        <div class="body"><div class="caixotes" id="caixotes"></div></div>
+      </div>
+      <div class="card">
+        <h3>Concentração</h3>
+        <div class="donutwrap">
+          <div class="donut" id="donut"></div>
+          <div class="rank" id="rank"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <div class="mini" id="miniInfo"></div>
+  <button class="salvo sv-bad" id="salvoStatus" type="button"></button>
+  <button class="btn" id="btProj">Projeção ▴</button>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="dh">
+    <b>Projeção</b>
+    <span class="lbl" id="projResumo"></span>
+    <button class="btn" id="projEscopo" style="margin-left:auto">Escopo: daqui pra frente</button>
+    <button class="btn" id="btFechaProj">Fechar ▾</button>
+  </div>
+  <div class="dc">
+    <div id="projChart"></div>
+    <div class="projgrid" id="projGrid"></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPadrao"><div class="modal">
+  <h4>Padrão recorrente <button class="btn" style="margin-left:auto" data-close>Fechar</button></h4>
+  <div class="mb">
+    <p class="help">É a base que preenche automaticamente todo mês que ainda não existe na planilha. Editar aqui não altera meses já preenchidos — use <b>Aplicar padrão</b> para jogar essa base no mês aberto.</p>
+    <h3 class="lbl" style="padding:0 8px 6px">Faturamento</h3>
+    <div id="padRec"></div><button class="addbtn" data-add="padrec">+ entrada</button>
+    <h3 class="lbl" style="padding:14px 8px 6px">Despesas</h3>
+    <div id="padDesp"></div><button class="addbtn" data-add="paddesp">+ despesa</button>
+    <h3 class="lbl" style="padding:14px 8px 6px">Vida (total mensal)</h3>
+    <div id="padVida"></div>
+  </div>
+</div></div>
+
+<div class="ov" id="ovDados"><div class="modal">
+  <h4>Backup <button class="btn" style="margin-left:auto" data-close>Fechar</button></h4>
+  <div class="mb">
+    <div id="blocoArquivo">
+    <p class="help"><b>Gravar em arquivo</b> é o modo seguro no computador: você escolhe um <code>.json</code> no seu computador e o painel escreve nele a cada alteração, sozinho. Funciona no Chrome e no Edge, e sobrevive a limpar cache, trocar de navegador ou mover a pasta.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 6px 10px">
+      <button class="btn" id="btVincular" style="color:var(--pos);border-color:#255445">Gravar em arquivo</button>
+      <button class="btn" id="btAbrir">Abrir arquivo salvo</button>
+    </div></div>
+    <p class="help">Ou trabalhe com cópias avulsas:</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 6px">
+      <button class="btn" id="btExport">Baixar cópia</button>
+      <button class="btn" id="btImport">Carregar cópia</button>
+      <button class="btn" id="btZerar" style="margin-left:auto;color:var(--neg);border-color:#3A2422">Apagar minhas edições</button>
+    </div>
+    <input type="file" id="fileIn" accept=".json" style="display:none">
+    <p class="help" style="margin-top:14px" id="dadosInfo"></p>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DADOS = {"meses":["2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10","2027-11","2027-12"],"seed":{"2023-02":{"receitas":[{"n":"SALÁRIO","v":6749.0},{"n":"LOLLA","v":500.0},{"n":"TICKET","v":1500.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":217.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRÉSTIMO","v":960.0,"c":"divida"},{"n":"TV","v":260.0,"c":"moradia"},{"n":"FACUL","v":200.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2568.0,"c":"divida"},{"n":"CARTAO 2","v":2553.0,"c":"divida"},{"n":"ATOA","v":871.0,"c":"outros"}],"vida":0.0},"2023-03":{"receitas":[{"n":"SALÁRIO","v":5350.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRÉSTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2000.0,"c":"divida"},{"n":"DOC DO CARRO","v":250.0,"c":"transporte"},{"n":"PARCELA DA CIDADANIA","v":500.0,"c":"compras"}],"vida":1500.0},"2023-04":{"receitas":[{"n":"SALÁRIO","v":6100.0},{"n":"FÉRIAS 27/04","v":5200.0},{"n":"1/3 FÉRIAS","v":1300.0},{"n":"10 DIAS","v":1600.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRÉSTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2000.0,"c":"divida"},{"n":"CARTÃO DO OUTRO MÊS","v":510.0,"c":"divida"},{"n":"CARRO","v":550.0,"c":"transporte"},{"n":"CARTÃO ESTOURADO","v":2800.0,"c":"divida"},{"n":"CIDADANIA","v":500.0,"c":"outros"},{"n":"IPTU + LIXO","v":270.0,"c":"moradia"},{"n":"SEGURO OBG CARRO","v":200.0,"c":"transporte"},{"n":"POKER","v":1000.0,"c":"outros"}],"vida":1500.0},"2023-05":{"receitas":[{"n":"SALÁRIO","v":4700.0},{"n":"CIDADANIA","v":13500.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTAO","v":1000.0,"c":"divida"},{"n":"CIDADANIA","v":8300.0,"c":"outros"},{"n":"CLAREAMENTO E SANDALIA KA","v":700.0,"c":"saude"},{"n":"RENOVAÇÃO CARTEIRA","v":500.0,"c":"outros"},{"n":"AREA ATRAS","v":5000.0,"c":"moradia"},{"n":"PERFUME ETC","v":610.0,"c":"compras"}],"vida":1500.0},"2023-06":{"receitas":[{"n":"SALÁRIO","v":5759.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":360.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1395.11,"c":"divida"},{"n":"CAIXA","v":375.0,"c":"divida"},{"n":"CESPECIAL","v":338.0,"c":"divida"},{"n":"KA","v":100.0,"c":"outros"}],"vida":610.74},"2023-07":{"receitas":[{"n":"SALÁRIO","v":9080.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":180.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":3300.0,"c":"divida"},{"n":"WEED","v":300.0,"c":"outros"},{"n":"MANUTENÇÃO CARRO","v":1000.0,"c":"transporte"}],"vida":1250.0},"2023-08":{"receitas":[{"n":"SALÁRIO","v":7600.0}],"despesas":[{"n":"PARCELA DA CASA","v":150.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":160.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":960.0,"c":"divida"},{"n":"ERVA","v":580.0,"c":"outros"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2000.0,"c":"divida"}],"vida":1500.0},"2023-09":{"receitas":[{"n":"SALÁRIO","v":7000.0},{"n":"ADIANTAMENTO","v":8200.0},{"n":"IMPOSTO DE RENDA","v":2700.0},{"n":"GUARDADO","v":1000.0}],"despesas":[{"n":"PARCELA DA CASA","v":450.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":960.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":3000.0,"c":"divida"},{"n":"REEMBOLSO","v":150.0,"c":"divida"}],"vida":1500.0},"2023-10":{"receitas":[{"n":"SALÁRIO","v":7000.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":961.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2500.0,"c":"divida"},{"n":"MACBOOK","v":600.0,"c":"compras"},{"n":"REEMBOLSO","v":150.0,"c":"divida"}],"vida":500.0},"2023-11":{"receitas":[{"n":"SALÁRIO","v":6250.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":400.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"REEMBOLSO","v":150.0,"c":"divida"},{"n":"EMPRESTIMO","v":937.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"MACBOOK","v":650.0,"c":"compras"},{"n":"HAVAN","v":45.0,"c":"compras"}],"vida":900.0},"2023-12":{"receitas":[{"n":"SALÁRIO","v":7300.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"REEMBOLSO","v":150.0,"c":"divida"},{"n":"EMPRESTIMO","v":963.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"MACBOOK","v":650.0,"c":"compras"},{"n":"HAVAN","v":46.0,"c":"compras"}],"vida":1500.0},"2024-01":{"receitas":[{"n":"SALÁRIO","v":9175.0},{"n":"INVEST","v":400.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":560.0,"c":"saude"},{"n":"REEMBOLSO","v":150.0,"c":"divida"},{"n":"EMPRESTIMO","v":964.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2500.0,"c":"divida"},{"n":"MACBOOK","v":870.0,"c":"compras"},{"n":"HAVAN","v":47.0,"c":"compras"},{"n":"CHEQUE ESPECIAL","v":2600.0,"c":"divida"}],"vida":621.0},"2024-02":{"receitas":[{"n":"SALARIO FEV","v":7654.0},{"n":"1/3 FÉRIAS","v":3000.0},{"n":"EMPRESTIMO FÉRIAS","v":9000.0},{"n":"DECIMO TERCEIRO","v":4500.0},{"n":"SALARIO","v":4000.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"REEMBOLSO","v":150.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":3000.0,"c":"divida"},{"n":"MACBOOK","v":1110.0,"c":"compras"},{"n":"HAVAN","v":48.0,"c":"compras"},{"n":"VIAGEM","v":4500.0,"c":"viagens"},{"n":"QUITAR EMPRESTIMO","v":5395.0,"c":"divida"},{"n":"AJUDANTE","v":300.0,"c":"servicos"},{"n":"PRESENTE LU","v":300.0,"c":"compras"},{"n":"SE PAGAR OS 10%","v":182.0,"c":"divida"},{"n":"CARRO","v":500.0,"c":"transporte"},{"n":"CHESP","v":550.0,"c":"moradia"},{"n":"SE PAGAR OS 10%","v":200.0,"c":"divida"},{"n":"GASTO","v":250.0,"c":"outros"},{"n":"FÉRIAS EMPRESTIMO","v":780.0,"c":"divida"},{"n":"IPVA PNEUS IPTU","v":2300.0,"c":"moradia"}],"vida":1500.0},"2024-03":{"receitas":[{"n":"SALÁRIO","v":7300.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"MACBOOK","v":1000.0,"c":"compras"},{"n":"HAVAN","v":50.0,"c":"compras"},{"n":"CHEQUE ESPECIAL","v":500.0,"c":"divida"}],"vida":1500.0},"2024-04":{"receitas":[{"n":"SALÁRIO","v":6600.0},{"n":"PLR","v":14000.0},{"n":"DIARIAS ARIQUEMES","v":855.0},{"n":"PLANO DE SAUDE","v":1000.0},{"n":"HORAS ERRADAS","v":1000.0}],"despesas":[{"n":"PARCELA DA CASA","v":260.0,"c":"moradia"},{"n":"ENERGIA","v":320.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":115.0,"c":"moradia"},{"n":"P.SAUDE","v":550.0,"c":"saude"},{"n":"REEMBOLSO FUNDO","v":5000.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":440.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":3650.0,"c":"divida"},{"n":"MACBOOK","v":1000.0,"c":"compras"},{"n":"PESCARIA ADT (C.E)","v":800.0,"c":"divida"},{"n":"MANUTENCAO TOTAL","v":2800.0,"c":"transporte"},{"n":"CHEQUE ESP","v":350.0,"c":"divida"},{"n":"RENNER","v":250.0,"c":"compras"},{"n":"CARTAO N PAGO","v":80.0,"c":"divida"}],"vida":1500.0},"2024-05":{"receitas":[{"n":"SALÁRIO","v":7200.0},{"n":"PREV","v":7600.0},{"n":"SAQUE ANIVER","v":3000.0}],"despesas":[{"n":"PARCELA DA CASA","v":260.0,"c":"moradia"},{"n":"ENERGIA","v":300.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":552.0,"c":"saude"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1000.0,"c":"divida"},{"n":"MACBOOK","v":1000.0,"c":"compras"},{"n":"FOTOGRAFA","v":340.0,"c":"servicos"}],"vida":2360.0},"2024-06":{"receitas":[{"n":"SALÁRIO","v":7200.0},{"n":"RESTITUICAO IR","v":3500.0}],"despesas":[{"n":"PARCELA DA CASA","v":260.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":124.0,"c":"moradia"},{"n":"P.SAUDE","v":580.0,"c":"saude"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":250.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":150.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"MACBOOK","v":1130.0,"c":"compras"},{"n":"FESTA","v":3500.0,"c":"outros"}],"vida":1500.0},"2024-07":{"receitas":[{"n":"SALÁRIO","v":7200.0},{"n":"PRESTAMISTA BRASIL DIGITAL","v":1450.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":550.0,"c":"saude"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1100.0,"c":"divida"},{"n":"MACBOOK","v":1120.0,"c":"compras"}],"vida":1500.0},"2024-08":{"receitas":[{"n":"SALÁRIO","v":7200.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":150.0,"c":"moradia"},{"n":"P.SAUDE","v":550.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1200.0,"c":"divida"}],"vida":1500.0},"2024-09":{"receitas":[{"n":"SALÁRIO","v":8500.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":400.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO 3","v":350.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":600.0,"c":"educacao"},{"n":"GASOLINA","v":250.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":130.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"OREG","v":300.0,"c":"outros"}],"vida":1500.0},"2024-10":{"receitas":[{"n":"SALÁRIO","v":7201.0},{"n":"DIFERENÇA GG","v":4500.0},{"n":"ICATU VIDA","v":9900.0},{"n":"PRESTAMISTAS","v":810.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":550.0,"c":"saude"},{"n":"EMPRESTIMO 3","v":350.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":800.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"MULTAS","v":400.0,"c":"transporte"},{"n":"CARTAO","v":1500.0,"c":"divida"}],"vida":1500.0},"2024-11":{"receitas":[{"n":"SALÁRIO","v":7300.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":573.0,"c":"saude"},{"n":"EMPRESTIMO 4","v":350.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":600.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTAO","v":1750.0,"c":"divida"},{"n":"IPAD","v":1350.0,"c":"compras"}],"vida":400.0},"2024-12":{"receitas":[{"n":"SALÁRIO","v":7202.0}],"despesas":[{"n":"PARCELA DA CASA","v":250.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":150.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO 4","v":350.0,"c":"divida"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":2000.0,"c":"divida"},{"n":"IPAD","v":1600.0,"c":"compras"}],"vida":1100.0},"2025-01":{"receitas":[{"n":"SALÁRIO","v":8550.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":300.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO","v":350.0,"c":"divida"},{"n":"FACUL","v":200.0,"c":"educacao"},{"n":"ESTACIONAMENTO","v":150.0,"c":"transporte"},{"n":"CARTÃO","v":900.0,"c":"divida"},{"n":"CARTAO CAIXA","v":1955.0,"c":"divida"},{"n":"CHEQUE ESP","v":1000.0,"c":"divida"},{"n":"JANTAR KA","v":1000.0,"c":"outros"}],"vida":300.0},"2025-02":{"receitas":[{"n":"SALARIO FEV","v":7654.0},{"n":"1/3 FÉRIAS","v":3000.0},{"n":"EMPRESTIMO FÉRIAS","v":9000.0},{"n":"DECIMO TERCEIRO","v":4500.0},{"n":"DECIMO TERCEIRO","v":4500.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":760.0,"c":"saude"},{"n":"EMPRESTIMO DE FÉRIAS","v":900.0,"c":"divida"},{"n":"EMPRESTIMO","v":350.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":4500.0,"c":"divida"},{"n":"PARCELA PASSAGEM","v":850.0,"c":"compras"},{"n":"PASSAGEM 2","v":600.0,"c":"viagens"},{"n":"HOTEL VIAGEM 1","v":300.0,"c":"viagens"},{"n":"HOTEL VIAGM 2","v":500.0,"c":"viagens"},{"n":"HOTEL VIAGEM 3","v":500.0,"c":"viagens"},{"n":"TRATAMENTO MEL","v":1000.0,"c":"saude"},{"n":"MULTAS CARRO","v":600.0,"c":"transporte"},{"n":"IPVA E IPTU","v":900.0,"c":"moradia"},{"n":"ROUPAS","v":1000.0,"c":"compras"}],"vida":1500.0},"2025-03":{"receitas":[{"n":"SALÁRIO","v":7300.0},{"n":"CARTÃO NETO","v":4000.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":700.0,"c":"saude"},{"n":"EMPRESTIMO","v":350.0,"c":"divida"},{"n":"CARRO","v":1800.0,"c":"transporte"},{"n":"GASOLINA","v":300.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"}],"vida":1500.0},"2025-04":{"receitas":[{"n":"SALÁRIO","v":10833.89}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":760.0,"c":"saude"},{"n":"EMPRESTIMO","v":350.0,"c":"divida"},{"n":"GASOLINA","v":500.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CHEQUE ESP","v":3300.0,"c":"divida"},{"n":"CARTAO","v":800.0,"c":"divida"},{"n":"PSICOLOGO","v":1000.0,"c":"saude"},{"n":"ITAU","v":650.0,"c":"divida"}],"vida":1500.0},"2025-05":{"receitas":[{"n":"SALÁRIO","v":7200.0},{"n":"PLR","v":19000.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":150.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"GASOLINA","v":500.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":150.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"AJUSTE DE CONTAS","v":3000.0,"c":"divida"}],"vida":1500.0},"2025-06":{"receitas":[{"n":"SALÁRIO","v":7500.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":250.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":60.0,"c":"moradia"},{"n":"P.SAUDE","v":450.0,"c":"saude"},{"n":"EMPRESTIMO","v":900.0,"c":"divida"},{"n":"FACUL","v":400.0,"c":"educacao"},{"n":"GASOLINA","v":200.0,"c":"transporte"},{"n":"ESTACIONAMENTO","v":100.0,"c":"transporte"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"}],"vida":1500.0},"2025-07":{"receitas":[{"n":"SALÁRIO","v":8000.0},{"n":"KM`S","v":2370.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":160.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"ITAU","v":650.0,"c":"divida"},{"n":"CARTÃO","v":1500.0,"c":"divida"},{"n":"CHEQUE ESPECIAL","v":1600.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"}],"vida":1500.0},"2025-08":{"receitas":[{"n":"SALÁRIO","v":9500.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":250.0,"c":"seguros"},{"n":"ALUGUEL","v":1000.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1550.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"POKER CAIXA","v":1720.0,"c":"divida"}],"vida":1250.0},"2025-09":{"receitas":[{"n":"SALÁRIO","v":15300.0},{"n":"ADIANTAMENTO","v":5880.0},{"n":"CARTAO ICATU","v":8400.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"CASA","v":6600.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":3050.0,"c":"divida"},{"n":"GASOLINA","v":450.0,"c":"transporte"},{"n":"CARRO","v":1874.0,"c":"transporte"},{"n":"PISCINA","v":1500.0,"c":"moradia"},{"n":"CHURRASQUEIRA","v":600.0,"c":"moradia"},{"n":"CLOSET","v":8500.0,"c":"moradia"},{"n":"DIFERENÇA CLOSET","v":800.0,"c":"moradia"}],"vida":1500.0},"2025-10":{"receitas":[{"n":"SALÁRIO","v":19050.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"MOBILIA","v":900.0,"c":"compras"},{"n":"CARTAO NUBANK","v":2150.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"GASOLINA","v":600.0,"c":"transporte"},{"n":"ALMOCO","v":300.0,"c":"outros"},{"n":"LAZER","v":700.0,"c":"outros"},{"n":"JANTA","v":750.0,"c":"outros"},{"n":"ACADEMIA","v":120.0,"c":"saude"},{"n":"TAXA","v":85.0,"c":"moradia"},{"n":"CAIXA C.E","v":600.0,"c":"divida"},{"n":"EXTRA NU","v":2000.0,"c":"divida"}],"vida":0.0},"2025-11":{"receitas":[{"n":"SALÁRIO","v":15950.0},{"n":"PONTOS PRESTAMISTA","v":400.0},{"n":"REEMBOLSO KM","v":1220.0},{"n":"DIARIAS","v":2200.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"MOBILIA","v":900.0,"c":"compras"},{"n":"CARTAO NUBANK","v":3300.0,"c":"divida"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"GASOLINA","v":600.0,"c":"transporte"},{"n":"ALMOCO","v":300.0,"c":"outros"},{"n":"LAZER","v":700.0,"c":"outros"},{"n":"JANTA","v":750.0,"c":"outros"},{"n":"ACADEMIA","v":120.0,"c":"saude"},{"n":"TAXA","v":85.0,"c":"moradia"},{"n":"BASA","v":1000.0,"c":"divida"},{"n":"ITAU","v":500.0,"c":"divida"},{"n":"CAIXA","v":1700.0,"c":"divida"},{"n":"AR CONDICIONADO","v":275.0,"c":"moradia"},{"n":"GT DO COND","v":50.0,"c":"moradia"},{"n":"PERFUMES","v":1000.0,"c":"compras"}],"vida":0.0},"2025-12":{"receitas":[{"n":"SALÁRIO","v":16250.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"MOBILIA","v":1000.0,"c":"compras"},{"n":"CARTAO","v":3000.0,"c":"divida"},{"n":"GASOLINA","v":800.0,"c":"transporte"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"ALMOCO","v":300.0,"c":"outros"},{"n":"LAZER","v":700.0,"c":"outros"},{"n":"JANTA","v":750.0,"c":"outros"},{"n":"TAXA","v":85.0,"c":"moradia"}],"vida":0.0},"2026-01":{"receitas":[{"n":"SALÁRIO","v":15922.0}],"despesas":[{"n":"PARCELA DA CASA","v":650.0,"c":"moradia"},{"n":"ENERGIA","v":600.0,"c":"moradia"},{"n":"NET","v":320.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":750.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO ATUAL","v":1750.0,"c":"divida"},{"n":"CARTAO","v":2214.54,"c":"divida"},{"n":"GASOLINA","v":500.0,"c":"transporte"},{"n":"CARRO","v":1500.0,"c":"transporte"},{"n":"CAPITALIZACAO","v":300.0,"c":"seguros"}],"vida":1500.0},"2026-02":{"receitas":[{"n":"SALÁRIO","v":12000.0},{"n":"DECIMO","v":10500.0},{"n":"FÉRIAS","v":16000.0},{"n":"EMP FÉRIAS","v":20000.0},{"n":"CASA","v":50000.0},{"n":"CARRO","v":63000.0}],"despesas":[{"n":"ENERGIA","v":450.0,"c":"moradia"},{"n":"NET","v":150.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":840.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":980.0,"c":"divida"},{"n":"CARRO","v":1816.12,"c":"transporte"},{"n":"MUDANCA","v":1200.0,"c":"moradia"},{"n":"IPTU","v":2000.0,"c":"moradia"},{"n":"IPVAS","v":5500.0,"c":"transporte"},{"n":"FERIAS","v":16000.0,"c":"outros"},{"n":"EMPRESTIMO","v":5000.0,"c":"divida"},{"n":"MAQUINAS","v":5000.0,"c":"moradia"},{"n":"GRAMMA ETC","v":3000.0,"c":"moradia"},{"n":"CONTAS ESTOURADAS","v":13500.0,"c":"divida"}],"vida":1500.0},"2026-03":{"receitas":[{"n":"SALÁRIO","v":15900.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":150.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":850.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"CARTAO 1","v":3987.0,"c":"divida"},{"n":"CARTAO 2","v":633.56,"c":"divida"},{"n":"AJUDANTE","v":400.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"CARRO","v":1816.12,"c":"transporte"}],"vida":0.0},"2026-04":{"receitas":[{"n":"SALÁRIO","v":17300.0},{"n":"DIARIAS","v":2497.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":900.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"CASTRACAO","v":250.0,"c":"pets"},{"n":"CARTAO","v":8700.0,"c":"divida"},{"n":"CAP","v":300.0,"c":"seguros"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"CARRO","v":1818.0,"c":"transporte"},{"n":"DOMESTICA","v":450.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"RAÇÃO DO GATO","v":260.0,"c":"pets"}],"vida":1500.0},"2026-05":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"LABREA","v":550.0},{"n":"GUARDADO","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"CARTAO","v":2625.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"CARRO","v":1816.0,"c":"transporte"},{"n":"DOMESTICA","v":200.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":5570.0,"c":"compras"}],"vida":0.0},"2026-06":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"CASA","v":500.0},{"n":"CAP","v":500.0},{"n":"DIARIAS","v":1600.0},{"n":"CONSORCIO","v":300.0},{"n":"PRESTAMISTA","v":190.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"CARRO","v":1850.0,"c":"transporte"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":6059.0,"c":"compras"}],"vida":1500.0},"2026-07":{"receitas":[{"n":"SALÁRIO","v":14220.0},{"n":"GUARDADO","v":1100.0},{"n":"GUARDADO","v":500.0},{"n":"CONSORCIO","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1907.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"CARRO","v":1810.0,"c":"transporte"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":7000.0,"c":"compras"}],"vida":1500.0},"2026-08":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"CASA","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":5500.0,"c":"compras"}],"vida":2000.0},"2026-09":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"ADIANTAMENTO","v":4000.0},{"n":"CASA","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":450.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":3300.0,"c":"compras"}],"vida":2000.0},"2026-10":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"CASA","v":550.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":3300.0,"c":"compras"}],"vida":1500.0},"2026-11":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"CASA","v":550.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":450.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100.0,"c":"divida"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"MOBILIA/ CEL","v":3300.0,"c":"compras"}],"vida":2000.0},"2026-12":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"DECIMO","v":6500.0},{"n":"CASA","v":550.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"CARRO","v":1810.0,"c":"transporte"},{"n":"DOMESTICA","v":2000.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"REVISÃO DO CARRO","v":3000.0,"c":"transporte"}],"vida":1500.0},"2027-01":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"CASA","v":550.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":450.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"}],"vida":2000.0},"2027-02":{"receitas":[{"n":"SALÁRIO","v":9500.0},{"n":"DECIMO","v":10300.0},{"n":"FÉRIAS","v":19473.29},{"n":"EMP FÉRIAS","v":20600.0},{"n":"AUXILIO BB","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"CARRO","v":1810.0,"c":"transporte"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"IMPLANTE","v":19000.0,"c":"saude"}],"vida":1500.0},"2027-03":{"receitas":[{"n":"SALÁRIO","v":17500.0},{"n":"TRANSFERENCIA","v":50000.0},{"n":"AUXILIO BB","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FERIAS","v":2200.0,"c":"divida"},{"n":"CARRO","v":1810.0,"c":"transporte"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"EMPREGADA","v":2200.0,"c":"servicos"},{"n":"CASA - AJUSTES","v":7000.0,"c":"moradia"},{"n":"MUDANCA","v":5000.0,"c":"moradia"},{"n":"ALUGUEL CALCAO","v":5000.0,"c":"moradia"},{"n":"AMORT. CARRO","v":18000.0,"c":"transporte"},{"n":"CONTAS ETC","v":5000.0,"c":"divida"}],"vida":1500.0},"2027-04":{"receitas":[{"n":"SALÁRIO","v":17500.0},{"n":"AUXILIO BB","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":3300.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FERIAS","v":2200.0,"c":"divida"},{"n":"CARRO","v":1810.0,"c":"transporte"},{"n":"DOMESTICA","v":400.0,"c":"servicos"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"EMPREGADA","v":2200.0,"c":"servicos"}],"vida":1500.0},"2027-05":{"receitas":[{"n":"SALÁRIO","v":16000.0},{"n":"PLR","v":15000.0},{"n":"AUXILIO BB","v":500.0}],"despesas":[{"n":"ENERGIA","v":350.0,"c":"moradia"},{"n":"NET","v":140.0,"c":"moradia"},{"n":"VIVO","v":120.0,"c":"moradia"},{"n":"P.SAUDE","v":800.0,"c":"saude"},{"n":"EMPRESTIMO 2","v":350.0,"c":"divida"},{"n":"SEGURO","v":200.0,"c":"seguros"},{"n":"ALUGUEL","v":5500.0,"c":"moradia"},{"n":"HERB","v":300.0,"c":"saude"},{"n":"CARTAO","v":1500.0,"c":"divida"},{"n":"ROÇAGEM","v":150.0,"c":"servicos"},{"n":"EMP FERIAS","v":2200.0,"c":"divida"},{"n":"CARRO","v":1850.0,"c":"transporte"},{"n":"ACADEMIA","v":100.0,"c":"saude"},{"n":"EMPREGADA","v":2200.0,"c":"servicos"},{"n":"GUARDAR","v":10000.0,"c":"invest"},{"n":"CONTAS","v":4200.0,"c":"divida"}],"vida":1500.0}},"padrao":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"CASA","v":550}],"despesas":[{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"CARRO","v":1813,"c":"transporte"},{"n":"CARTAO","v":1500,"c":"divida"},{"n":"P.SAUDE","v":800,"c":"saude"},{"n":"DOMESTICA","v":400,"c":"servicos"},{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"HERB","v":300,"c":"saude"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"ACADEMIA","v":100,"c":"saude"}],"vidaMap":{"lazer":300,"comida":375,"atoa":225,"viagens":150,"assinaturas":120,"online":330},"vida":1500},"edicoes":{"2026-08":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"CASA","v":500},{"n":"COMPROVAÇÃO","v":850}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":960,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"CARTAO","v":2000,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"DOMESTICA","v":400,"c":"servicos"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"MOBILIA/ CEL","v":5500,"c":"compras"},{"n":"EMP FERIAS","v":2100,"c":"divida"}],"vida":{"lazer":400,"comida":1500,"atoa":300,"viagens":200,"assinaturas":160,"online":440}},"2026-09":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"ADIANTAMENTO","v":4000},{"n":"CASA","v":500}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":960,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"CARTAO","v":450,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100,"c":"divida"},{"n":"DOMESTICA","v":400,"c":"servicos"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"MOBILIA/ CEL","v":2200,"c":"compras"}],"vida":{"lazer":500,"comida":1800,"atoa":250,"viagens":600,"assinaturas":160,"online":250}},"2027-04":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"AUXILIO BB","v":500}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":800,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"CARTAO","v":0,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"EMP FERIAS","v":2200,"c":"divida"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"EMPREGADA","v":2500,"c":"servicos"}],"vida":{"lazer":500,"comida":700,"atoa":300,"viagens":400,"assinaturas":160,"online":150}},"2027-02":{"receitas":[{"n":"SALÁRIO","v":9500},{"n":"DECIMO","v":10300},{"n":"FÉRIAS","v":19473.29},{"n":"EMP FÉRIAS","v":20600},{"n":"AUXILIO BB","v":500}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":960,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"CARTAO","v":500,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"CARRO","v":22500,"c":"transporte"},{"n":"DOMESTICA","v":2200,"c":"servicos"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"DOCUMENTO DO CARRO","v":0,"c":"transporte"}],"vida":{"lazer":500,"comida":1500,"atoa":225,"viagens":1000,"assinaturas":160,"online":200}},"2027-03":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"AUXILIO BB","v":500}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":800,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"EMP FERIAS","v":2200,"c":"divida"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"EMPREGADA","v":2200,"c":"servicos"}],"vida":{"lazer":600,"comida":750,"atoa":300,"viagens":600,"assinaturas":160,"online":150}},"2027-05":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"PLR","v":15000},{"n":"AUXILIO BB","v":500}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":960,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"CARTAO","v":0,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"EMP FERIAS","v":2200,"c":"divida"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"EMPREGADA","v":2200,"c":"servicos"}],"vida":{"lazer":600,"comida":750,"atoa":500,"viagens":800,"assinaturas":160,"online":220}},"2026-10":{"receitas":[{"n":"SALÁRIO","v":16000},{"n":"CASA","v":550}],"despesas":[{"n":"ENERGIA","v":350,"c":"moradia"},{"n":"NET","v":140,"c":"moradia"},{"n":"VIVO","v":120,"c":"moradia"},{"n":"P.SAUDE","v":800,"c":"saude"},{"n":"EMPRESTIMO 2","v":350,"c":"divida"},{"n":"SEGURO","v":200,"c":"seguros"},{"n":"ALUGUEL","v":3300,"c":"moradia"},{"n":"HERB","v":300,"c":"saude"},{"n":"CARTAO","v":450,"c":"divida"},{"n":"ROÇAGEM","v":150,"c":"servicos"},{"n":"EMP FÉRIAS","v":2100,"c":"divida"},{"n":"DOMESTICA","v":400,"c":"servicos"},{"n":"ACADEMIA","v":100,"c":"saude"},{"n":"MOBILIA/ CEL","v":2200,"c":"compras"}],"vida":{"lazer":500,"comida":1500,"atoa":225,"viagens":700,"assinaturas":160,"online":0}}}};
+
+/* ---------- catálogo de caixotes ---------- */
+const CATS = {
+  moradia:   {n:'Moradia',    c:'#4F8BF0', ic:'⌂'},
+  transporte:{n:'Transporte', c:'#F5B14C', ic:'⛟'},
+  divida:    {n:'Dívidas',    c:'#FF6E5E', ic:'▤'},
+  vida:      {n:'Vida',       c:'#E8618C', ic:'◈'},
+  saude:     {n:'Saúde',      c:'#3FD6A8', ic:'✚'},
+  servicos:  {n:'Serviços',   c:'#9B87F5', ic:'⚒'},
+  seguros:   {n:'Seguros',    c:'#4FC3E8', ic:'☂'},
+  educacao:  {n:'Educação',   c:'#B8CC4A', ic:'✎'},
+  compras:   {n:'Compras',    c:'#C77DE8', ic:'▣'},
+  viagens:   {n:'Viagens',    c:'#45C7B8', ic:'✈'},
+  pets:      {n:'Pets',       c:'#F09A9A', ic:'❥'},
+  invest:    {n:'Investir',   c:'#7DE0B0', ic:'▲'},
+  outros:    {n:'Outros',     c:'#6D7C8C', ic:'○'}
+};
+const CAT_EDIT = Object.keys(CATS).filter(k=>k!=='vida');
+
+const VIDA = [
+  {k:'lazer',      n:'Lazer',            ic:'♪', r:.20},
+  {k:'comida',     n:'Pedidos de comida',ic:'☕', r:.25},
+  {k:'atoa',       n:'Gastos à toa',     ic:'✦', r:.15},
+  {k:'viagens',    n:'Viagens de rotina',ic:'➤', r:.10},
+  {k:'assinaturas',n:'Assinaturas',      ic:'▷', r:.08},
+  {k:'online',     n:'Compras online',   ic:'⬓', r:.22}
+];
+
+const MESNOME=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const TETO='2060-12';
+
+/* A planilha termina em dez/2027. MESES é a linha do tempo viva: a base
+   mais os meses que o usuário for acrescentando pelo botão +. */
+let MESES=DADOS.meses.slice();
+const somaMes=(k,n)=>{const[y,m]=k.split('-').map(Number);
+  const t=(y*12+(m-1))+n; return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');};
+function montarMeses(){
+  MESES=DADOS.meses.slice();
+  const base=DADOS.meses[DADOS.meses.length-1];
+  for(let i=1;i<=(ST.extras||0);i++)MESES.push(somaMes(base,i));
+}
+const ehExtra=k=>!DADOS.meses.includes(k);
+const HOJE=(()=>{const n=new Date(),k=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');
+  if(DADOS.meses.includes(k))return k;
+  return k<DADOS.meses[0]?DADOS.meses[0]:DADOS.meses[DADOS.meses.length-1];})();
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtC=v=>(v<0?'−':'')+'R$ '+fmt(Math.abs(v));
+function parseNum(s){
+  if(typeof s==='number')return s;
+  s=String(s).replace(/[^\d,.-]/g,'');
+  if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.');
+  else if((s.match(/\./g)||[]).length>1) s=s.replace(/\./g,'');
+  const n=parseFloat(s); return isNaN(n)?0:n;
+}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const rotulo=k=>{const[y,m]=k.split('-');return MESNOME[+m-1].toUpperCase()+' '+y;};
+let tmr; function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>e.classList.remove('show'),1900);}
+
+/* ---------- armazenamento ---------- */
+const CHAVE='fin-mensal-v1', DB='fin-store', LOJA='kv';
+const mem={};
+
+const TEM_LS=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return true;}catch(e){return false;}})();
+const temFS=()=>typeof window.showSaveFilePicker==='function';
+const APP=(()=>{try{return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}catch(e){return false;}})();
+
+/* IndexedDB — base principal: sobrevive a fechar o app, reiniciar o aparelho e ficar semanas parado */
+/* nenhuma operação pode travar o carregamento do painel */
+const prazo=(pr,ms=2500,fb=null)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(fb),ms))]);
+
+const IDB={
+  _p:null,
+  db(){
+    if(this._p)return this._p;
+    this._p=new Promise((res,rej)=>{
+      let r; try{r=indexedDB.open(DB,1);}catch(e){return rej(e);}
+      r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(LOJA))d.createObjectStore(LOJA);};
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); r.onblocked=()=>rej(new Error('bloqueado'));
+    });
+    return this._p;
+  },
+  async get(k){try{const d=await prazo(this.db());if(!d)return null;
+    return await prazo(new Promise(res=>{
+      const q=d.transaction(LOJA).objectStore(LOJA).get(k);
+      q.onsuccess=()=>res(q.result??null); q.onerror=()=>res(null);}));}catch(e){return null;}},
+  async set(k,v){try{const d=await prazo(this.db());if(!d)return false;
+    return await prazo(new Promise(res=>{
+      const t=d.transaction(LOJA,'readwrite'); const st=t.objectStore(LOJA); const q=st.put(v,k);
+      t.oncomplete=()=>res(true); t.onerror=()=>res(false); t.onabort=()=>res(false);
+      if(q)q.onsuccess=()=>res(true);}),2500,false);}catch(e){return false;}},
+  async del(k){try{const d=await prazo(this.db());if(!d)return false;
+    return await prazo(new Promise(res=>{
+      const t=d.transaction(LOJA,'readwrite'); const q=t.objectStore(LOJA).delete(k);
+      t.oncomplete=()=>res(true); t.onerror=()=>res(false);
+      if(q)q.onsuccess=()=>res(true);}),2500,false);}catch(e){return false;}}
+};
+
+let idbOk=false, persistido=false;
+let arqH=null;              // arquivo vinculado (computador)
+let modo='memoria';         // arquivo | aparelho | navegador | reconectar | memoria
+let pendente=false;
+
+function pacote(){return {v:1,gravado:new Date().toISOString(),
+  meses:ST.meses,padrao:ST.padrao,extras:ST.extras||0,mes};}
+function pacoteTxt(){return JSON.stringify(pacote(),null,1);}
+
+async function gravarNoArquivo(){
+  if(!arqH)return false;
+  try{const w=await arqH.createWritable();await w.write(pacoteTxt());await w.close();return true;}
+  catch(e){modo='reconectar';pintarStatus();return false;}
+}
+
+/* pede ao navegador para nunca descartar estes dados por falta de espaço */
+async function fixarArmazenamento(){
+  try{
+    if(navigator.storage&&navigator.storage.persisted){
+      persistido=await prazo(navigator.storage.persisted(),2000,false);
+      if(!persistido&&navigator.storage.persist)
+        persistido=await prazo(navigator.storage.persist(),2000,false);
+    }
+  }catch(e){}
+  return persistido;
+}
+
+async function vincularArquivo(){
+  if(!temFS()){toast('Este navegador não grava direto em arquivo — use Baixar cópia');return;}
+  try{
+    arqH=await window.showSaveFilePicker({suggestedName:'financeiro.json',
+      types:[{description:'Dados do painel',accept:{'application/json':['.json']}}]});
+    await IDB.set('handle',arqH);
+    if(await gravarNoArquivo()){modo='arquivo';pendente=false;pintarStatus();
+      toast('Gravando em '+arqH.name+' a cada alteração');}
+  }catch(e){}
+}
+async function abrirArquivo(){
+  if(!temFS()){$('#fileIn').click();return;}
+  try{
+    const [hh]=await window.showOpenFilePicker({
+      types:[{description:'Dados do painel',accept:{'application/json':['.json']}}]});
+    aplicarPacote(JSON.parse(await (await hh.getFile()).text())); montarSelect();
+    arqH=hh; await IDB.set('handle',hh); modo='arquivo'; pendente=false;
+    $('#ovDados').classList.remove('open'); render(); toast('Aberto e vinculado a '+hh.name);
+  }catch(e){if(e&&e.name!=='AbortError')toast('Não deu para ler o arquivo');}
+}
+async function reconectar(){
+  if(!arqH){modo=idbOk?'aparelho':'memoria';pintarStatus();return;}
+  try{
+    if(await arqH.requestPermission({mode:'readwrite'})==='granted'){
+      if(await gravarNoArquivo()){modo='arquivo';pendente=false;pintarStatus();toast('Reconectado a '+arqH.name);}
+    }else toast('Permissão negada pelo navegador');
+  }catch(e){toast('Não deu para reconectar');}
+}
+function aplicarPacote(o){
+  if(!o)return;
+  ST.meses=o.meses||{}; ST.padrao=o.padrao||padraoBase();
+  ST.extras=Math.max(0,Math.min(400,o.extras|0));
+  montarMeses();
+  if(o.mes&&MESES.includes(o.mes))mes=o.mes;
+}
+
+const ROTULO_MODO={
+  arquivo:   ()=>['ok',  'Gravando em '+(arqH?arqH.name:'arquivo')],
+  aparelho:  ()=>['ok',  'Salvo no aparelho'+(persistido?' · protegido':'')],
+  navegador: ()=>['ok',  'Salvo neste navegador'],
+  reconectar:()=>['warn','Arquivo desconectado — toque para religar'],
+  memoria:   ()=>['bad', 'NÃO está gravando — toque aqui']
+};
+function pintarStatus(){
+  const el=$('#salvoStatus'); if(!el)return;
+  const [cls,txt]=ROTULO_MODO[modo]();
+  el.className='salvo sv-'+cls+(pendente&&(modo==='memoria'||modo==='reconectar')?' pisca':'');
+  el.textContent=txt;
+  el.title={
+    arquivo:'Cada alteração é escrita no arquivo automaticamente.',
+    aparelho:'Gravado na base do aparelho. Continua aqui ao fechar o app, reiniciar o celular ou ficar semanas sem abrir.'+(persistido?' O sistema foi instruído a nunca descartar estes dados.':''),
+    navegador:'Gravado neste navegador. Some se você limpar os dados do site.',
+    reconectar:'O navegador precisa de um toque seu para voltar a escrever no arquivo.',
+    memoria:'Este contexto bloqueia o armazenamento — nada está sendo gravado.'
+  }[modo];
+}
+
+/* ---------- estado ---------- */
+let ST={meses:{},padrao:null,extras:0};
+let mes=HOJE, projFuturo=true, atual=null;
+
+function padraoBase(){
+  const p=JSON.parse(JSON.stringify(DADOS.padrao));
+  return {
+    receitas:p.receitas.map(r=>({id:uid(),n:r.n,v:r.v})),
+    despesas:p.despesas.map(r=>({id:uid(),n:r.n,v:r.v,c:r.c})),
+    vida:p.vidaMap?{...p.vidaMap}:distribuir(p.vida)
+  };
+}
+function distribuir(total){
+  const o={}; let acc=0;
+  VIDA.forEach((s,i)=>{
+    if(i===VIDA.length-1) o[s.k]=Math.round((total-acc)*100)/100;
+    else{const v=Math.round(total*s.r); o[s.k]=v; acc+=v;}
+  });
+  return o;
+}
+/* DADOS.edicoes = lançamentos que você já tinha feito, embutidos no app.
+   Valem como ponto de partida e substituem a planilha original naqueles meses. */
+function daBase(k){
+  const b=DADOS.edicoes&&DADOS.edicoes[k];
+  if(b)return {
+    receitas:b.receitas.map(r=>({id:uid(),n:r.n,v:r.v})),
+    despesas:b.despesas.map(r=>({id:uid(),n:r.n,v:r.v,c:r.c})),
+    vida:{...b.vida}, vidaEstimada:false, origem:'base'
+  };
+  const s=DADOS.seed[k]; if(!s)return null;
+  return {
+    receitas:s.receitas.map(r=>({id:uid(),n:r.n,v:r.v})),
+    despesas:s.despesas.map(r=>({id:uid(),n:r.n,v:r.v,c:r.c})),
+    vida:distribuir(s.vida||0), vidaEstimada:(s.vida||0)>0, origem:'planilha'
+  };
+}
+const temBase=k=>!!((DADOS.edicoes&&DADOS.edicoes[k])||DADOS.seed[k]);
+/* dado efetivo do mês: editado > planilha > padrão */
+function pegar(k){
+  if(ST.meses[k]) return ST.meses[k];
+  const s=daBase(k); if(s) return s;
+  const p=ST.padrao?JSON.parse(JSON.stringify(ST.padrao)):padraoBase();
+  return {receitas:p.receitas.map(r=>({...r,id:uid()})),
+          despesas:p.despesas.map(r=>({...r,id:uid()})),
+          vida:{...p.vida}, vidaEstimada:true, origem:'projetado'};
+}
+function situacao(k){
+  if(ST.meses[k]) return 'editado';
+  if(DADOS.edicoes&&DADOS.edicoes[k]) return 'base';
+  return DADOS.seed[k] ? 'planilha' : 'projetado';
+}
+/* materializa o mês em ST assim que o usuário mexe */
+function editar(k){
+  if(!ST.meses[k]) ST.meses[k]=JSON.parse(JSON.stringify(k===mes&&atual?atual:pegar(k)));
+  ST.meses[k].origem='editado';
+  return ST.meses[k];
+}
+
+/* ---------- cálculos ---------- */
+function totVida(d){return VIDA.reduce((s,x)=>s+(+d.vida[x.k]||0),0);}
+function calc(k){
+  const d=pegar(k);
+  const fat=d.receitas.reduce((s,r)=>s+(+r.v||0),0);
+  const tv=totVida(d);
+  const porCat={}; Object.keys(CATS).forEach(c=>porCat[c]=0);
+  d.despesas.forEach(r=>{porCat[r.c in CATS?r.c:'outros']+=(+r.v||0);});
+  porCat.vida=tv;
+  const desp=Object.values(porCat).reduce((a,b)=>a+b,0);
+  return {d,fat,desp,saldo:fat-desp,porCat,tv};
+}
+
+/* ---------- render principal ---------- */
+function render(){
+  const {d,fat,desp,saldo,porCat,tv}=calc(mes);
+  atual=d;
+
+  $('#mesAtual').value=mes;
+  const sit=situacao(mes);
+  const st=$('#status');
+  st.className='status st-'+sit;
+  st.textContent={base:'Seus lançamentos',planilha:'Da planilha',
+                  editado:'Editado',projetado:'Projetado'}[sit];
+  st.title={base:'Seus lançamentos, salvos junto com o app. Restaurar traz de volta estes valores.',
+            planilha:'Valores vieram da sua planilha e ainda não foram alterados aqui.',
+            editado:'Você alterou este mês. Use Restaurar para voltar ao ponto de partida.',
+            projetado:'Mês sem lançamentos — preenchido com o padrão recorrente.'}[sit];
+  $('#prev').disabled = MESES.indexOf(mes)<=0;
+  $('#next').disabled = MESES.indexOf(mes)>=MESES.length-1;
+  const ult=MESES[MESES.length-1];
+  $('#btMais').disabled = ult>=TETO;
+  $('#btMais').title = ult>=TETO?'Limite da linha do tempo':'Acrescentar '+rotulo(somaMes(ult,1));
+  const podeTirar = mes===ult && ehExtra(mes) && !ST.meses[mes];
+  $('#btMenos').style.display = podeTirar?'':'none';
+  if(podeTirar)$('#btMenos').title='Remover '+rotulo(mes)+' da linha do tempo';
+
+  /* kpis */
+  $('#kFat').innerHTML='<small>R$</small>'+fmt(fat);
+  $('#kFatS').textContent=d.receitas.length+(d.receitas.length===1?' entrada':' entradas');
+  $('#kDesp').innerHTML='<small>R$</small>'+fmt(desp);
+  $('#kDespS').textContent=fat?fmt(desp/fat*100,1)+'% do faturamento':'—';
+  $('#kSaldo').innerHTML='<small>R$</small>'+(saldo<0?'−':'')+fmt(Math.abs(saldo));
+  $('#kSaldo').style.color=saldo<0?'var(--neg)':'var(--pos)';
+  $('#kpiSaldo').style.setProperty('--k',saldo<0?'var(--neg)':'var(--pos)');
+  $('#kSaldoS').textContent=saldo<0?'déficit no mês':(fat?fmt(saldo/fat*100,1)+'% de sobra':'—');
+  const ord=Object.entries(porCat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  if(ord.length){
+    $('#kTop').innerHTML='<small>R$</small>'+fmt(ord[0][1]);
+    $('#kTopS').textContent=CATS[ord[0][0]].n+' · '+fmt(ord[0][1]/desp*100,1)+'% das despesas';
+  }else{$('#kTop').textContent='—';$('#kTopS').textContent='sem despesas';}
+
+  /* régua */
+  const base=Math.max(fat,desp)||1;
+  const bar=$('#bar'), leg=$('#leg'); bar.innerHTML=''; leg.innerHTML='';
+  ord.forEach(([c,v])=>{
+    const s=document.createElement('div');
+    s.className='seg'; s.style.width=(v/base*100)+'%'; s.style.background=CATS[c].c;
+    s.title=CATS[c].n+' — '+fmtC(v);
+    bar.appendChild(s);
+    const l=document.createElement('span');
+    l.innerHTML='<i style="background:'+CATS[c].c+'"></i>'+CATS[c].n+' <b>'+fmt(v)+'</b>';
+    leg.appendChild(l);
+  });
+  if(saldo>0){const g=document.createElement('div');g.className='sobra';g.title='Sobra — '+fmtC(saldo);bar.appendChild(g);
+    const l=document.createElement('span');l.innerHTML='<i style="background:#1E2833"></i>Sobra <b style="color:var(--pos)">'+fmt(saldo)+'</b>';leg.appendChild(l);}
+  $('#reguaHint').textContent = saldo<0
+    ? 'estouro de '+fmtC(-saldo)+' sobre o faturamento'
+    : (fat?'sobra '+fmt(saldo/fat*100,1)+'% do que entrou':'');
+
+  /* listas */
+  $('#totRec').textContent=fmtC(fat);
+  $('#totDesp').textContent=fmtC(desp-tv);
+  $('#totDesp').title='Subtotal desta lista. O bloco Vida entra separado e soma no KPI de despesas.';
+  $('#totVida').textContent=fmtC(tv);
+  renderReceitas(d); renderDespesas(d); renderVida(d);
+
+  /* caixotes */
+  const cx=$('#caixotes'); cx.innerHTML='';
+  Object.keys(CATS).sort((a,b)=>(porCat[b]||0)-(porCat[a]||0)).forEach(c=>{
+    const v=porCat[c]||0; if(v<=0)return;
+    const b=document.createElement('button');
+    b.className='cx'; b.type='button';
+    b.innerHTML='<div class="top"><span style="color:'+CATS[c].c+'">'+CATS[c].ic+'</span><span class="nm">'+CATS[c].n+'</span></div>'+
+      '<div class="vl">'+fmt(v)+'</div><div class="pc">'+fmt(v/desp*100,1)+'% do gasto'+(fat?' · '+fmt(v/fat*100,1)+'% da receita':'')+'</div>'+
+      '<div class="fill" style="width:'+(v/ord[0][1]*100)+'%;background:'+CATS[c].c+'"></div>';
+    b.onclick=()=>{
+      if(c==='vida'){document.querySelector('#vidaGrid').scrollIntoView({behavior:'smooth',block:'center'});return;}
+      const g=document.querySelector('.grupo[data-c="'+c+'"]');
+      if(g){g.classList.remove('fechado');g.scrollIntoView({behavior:'smooth',block:'center'});}
+    };
+    cx.appendChild(b);
+  });
+  if(!ord.length) cx.innerHTML='<div style="padding:18px;color:var(--dim2);font-size:12px">Nenhuma despesa lançada neste mês.</div>';
+
+  renderDonut(ord,desp); renderRank(ord,ord.length?ord[0][1]:1);
+  renderMini();
+  if($('#drawer').classList.contains('open')) renderProj();
+  salvar();
+}
+
+function linha(item,alvo){
+  const r=document.createElement('div'); r.className='row';
+  const cor = alvo==='desp' ? (CATS[item.c]||CATS.outros).c : 'var(--pos)';
+  r.innerHTML='<span class="dot" style="background:'+cor+'"></span>';
+  const nm=document.createElement('input'); nm.className='nome'; nm.value=item.n; nm.spellcheck=false;
+  nm.oninput=()=>{const d=editar(mes); const t=(alvo==='rec'?d.receitas:d.despesas).find(x=>x.id===item.id); if(t)t.n=nm.value.toUpperCase(); salvar();};
+  nm.onblur=()=>{nm.value=nm.value.toUpperCase();render();};
+  r.appendChild(nm);
+  if(alvo==='desp'){
+    const sel=document.createElement('select'); sel.className='cat'; sel.title='Caixote';
+    CAT_EDIT.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=CATS[c].ic+'  '+CATS[c].n;sel.appendChild(o);});
+    sel.value=item.c in CATS && item.c!=='vida' ? item.c : 'outros';
+    sel.onchange=()=>{const d=editar(mes);const t=d.despesas.find(x=>x.id===item.id);if(t)t.c=sel.value;render();};
+    r.appendChild(sel);
+  }
+  const vl=document.createElement('input'); vl.className='val'; vl.value=fmt(item.v,item.v%1?2:0); vl.inputMode='decimal';
+  vl.onfocus=()=>{vl.value=item.v||'';vl.select();};
+  vl.onblur=()=>{const n=parseNum(vl.value);const d=editar(mes);
+    const t=(alvo==='rec'?d.receitas:d.despesas).find(x=>x.id===item.id); if(t)t.v=n; render();};
+  vl.onkeydown=e=>{if(e.key==='Enter')vl.blur();};
+  r.appendChild(vl);
+  const del=document.createElement('button'); del.className='del'; del.innerHTML='×'; del.title='Remover';
+  del.onclick=()=>{const d=editar(mes);
+    if(alvo==='rec')d.receitas=d.receitas.filter(x=>x.id!==item.id);
+    else d.despesas=d.despesas.filter(x=>x.id!==item.id);
+    render();};
+  r.appendChild(del);
+  return r;
+}
+
+function renderReceitas(d){
+  const c=$('#listRec'); c.innerHTML='';
+  if(!d.receitas.length)c.innerHTML='<div style="padding:12px 10px;color:var(--dim2);font-size:12px">Sem entradas. Adicione a primeira abaixo.</div>';
+  d.receitas.forEach(i=>c.appendChild(linha(i,'rec')));
+}
+
+function renderDespesas(d){
+  const c=$('#listDesp'); c.innerHTML='';
+  const grupos={};
+  d.despesas.forEach(i=>{const k=(i.c in CATS&&i.c!=='vida')?i.c:'outros';(grupos[k]=grupos[k]||[]).push(i);});
+  const ordem=Object.keys(grupos).sort((a,b)=>
+    grupos[b].reduce((s,x)=>s+(+x.v||0),0)-grupos[a].reduce((s,x)=>s+(+x.v||0),0));
+  if(!ordem.length)c.innerHTML='<div style="padding:12px 10px;color:var(--dim2);font-size:12px">Sem despesas neste mês.</div>';
+  ordem.forEach(k=>{
+    const tot=grupos[k].reduce((s,x)=>s+(+x.v||0),0);
+    const g=document.createElement('div'); g.className='grupo'; g.dataset.c=k;
+    if(fechados.has(mes+k))g.classList.add('fechado');
+    const h=document.createElement('div'); h.className='grupo-h';
+    h.innerHTML='<span class="caret">▼</span><span class="dot" style="background:'+CATS[k].c+';width:7px;height:7px;border-radius:2px"></span>'+
+      '<span class="nm">'+CATS[k].n+'</span><span class="vl">'+fmt(tot)+'</span>';
+    h.onclick=()=>{g.classList.toggle('fechado');
+      g.classList.contains('fechado')?fechados.add(mes+k):fechados.delete(mes+k);};
+    g.appendChild(h);
+    const b=document.createElement('div'); b.className='grupo-b';
+    grupos[k].forEach(i=>b.appendChild(linha(i,'desp')));
+    g.appendChild(b); c.appendChild(g);
+  });
+}
+const fechados=new Set();
+
+function renderVida(d){
+  const g=$('#vidaGrid'); g.innerHTML='';
+  const tv=totVida(d);
+  $('#vidaEst').innerHTML = d.vidaEstimada && tv>0
+    ? '<span class="est" title="Rateio automático do valor único de VIDA da planilha. Ajuste os campos para fixar os números reais.">rateio estimado</span>' : '';
+  VIDA.forEach(s=>{
+    const v=+d.vida[s.k]||0;
+    const el=document.createElement('div'); el.className='vitem';
+    el.innerHTML='<span class="ic" style="color:var(--c-vida)">'+s.ic+'</span><div class="t"><b>'+s.n+
+      '</b><span>'+(tv?fmt(v/tv*100,0)+'% da vida':'—')+'</span></div>';
+    const inp=document.createElement('input'); inp.value=fmt(v,v%1?2:0); inp.inputMode='decimal';
+    inp.onfocus=()=>{inp.value=v||'';inp.select();};
+    inp.onblur=()=>{const d2=editar(mes);d2.vida[s.k]=parseNum(inp.value);d2.vidaEstimada=false;render();};
+    inp.onkeydown=e=>{if(e.key==='Enter')inp.blur();};
+    el.appendChild(inp); g.appendChild(el);
+  });
+}
+
+/* ---------- donut ---------- */
+function renderDonut(ord,total){
+  const R=62,r=40,cx=68,cy=68;
+  if(!ord.length||!total){$('#donut').innerHTML='';return;}
+  let ang=-Math.PI/2, out='';
+  ord.forEach(([c,v])=>{
+    const a=v/total*Math.PI*2, e=ang+a, big=a>Math.PI?1:0;
+    const p=(rad,t)=>[cx+rad*Math.cos(t),cy+rad*Math.sin(t)];
+    const[x1,y1]=p(R,ang),[x2,y2]=p(R,e),[x3,y3]=p(r,e),[x4,y4]=p(r,ang);
+    out+='<path d="M'+x1+' '+y1+'A'+R+' '+R+' 0 '+big+' 1 '+x2+' '+y2+'L'+x3+' '+y3+'A'+r+' '+r+' 0 '+big+' 0 '+x4+' '+y4+'Z" fill="'+CATS[c].c+'" opacity=".92"><title>'+CATS[c].n+' — '+fmtC(v)+'</title></path>';
+    ang=e;
+  });
+  $('#donut').innerHTML='<svg width="136" height="136" viewBox="0 0 136 136">'+out+
+    '<text x="68" y="64" text-anchor="middle" fill="#7A8A9B" font-size="9" letter-spacing="1.6" font-family="'+
+    'ui-monospace,monospace">GASTO</text>'+
+    '<text x="68" y="82" text-anchor="middle" fill="#DDE5EC" font-size="16" font-weight="600" font-family="ui-monospace,monospace">'+
+    fmt(total/1000,1)+'k</text></svg>';
+}
+function renderRank(ord,max){
+  const c=$('#rank'); c.innerHTML='';
+  ord.slice(0,7).forEach(([k,v])=>{
+    const d=document.createElement('div'); d.className='rk';
+    d.innerHTML='<span class="nm">'+CATS[k].n+'</span><span class="tr"><i style="width:'+(v/max*100)+'%;background:'+CATS[k].c+'"></i></span><span class="vl">'+fmt(v)+'</span>';
+    c.appendChild(d);
+  });
+}
+
+/* ---------- projeção ---------- */
+function serie(){
+  const ini=projFuturo?MESES.indexOf(HOJE):0;
+  const ms=MESES.slice(Math.max(0,ini));
+  let acc=0;
+  return ms.map(k=>{const{fat,desp,saldo}=calc(k);acc+=saldo;return{k,fat,desp,saldo,acc};});
+}
+function renderProj(){
+  const s=serie();
+  $('#projEscopo').textContent=projFuturo?'Escopo: daqui pra frente':'Escopo: histórico completo';
+  const fim=s[s.length-1];
+  const neg=s.filter(x=>x.saldo<0).length;
+  $('#projResumo').textContent=s.length+' meses · acumulado '+fmtC(fim.acc)+' · '+
+    (neg===0?'nenhum mês no vermelho':neg===1?'1 mês no vermelho':neg+' meses no vermelho');
+
+  const W=Math.max(760,s.length*22), H=190, pl=58,pr=14,pt=14,pb=26;
+  const iw=W-pl-pr, ih=H-pt-pb;
+  const accs=s.map(x=>x.acc), sal=s.map(x=>x.saldo);
+  const lo=Math.min(0,...accs,...sal), hi=Math.max(0,...accs,...sal);
+  const Y=v=>pt+ih-((v-lo)/((hi-lo)||1))*ih;
+  const X=i=>pl+(s.length>1?i/(s.length-1)*iw:iw/2);
+  const bw=Math.max(4,Math.min(15,iw/s.length*.52));
+
+  let g='';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4, y=Y(v);
+    g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#1A222C" stroke-width="1"/>'+
+       '<text x="'+(pl-8)+'" y="'+(y+3.5)+'" text-anchor="end" fill="#586878" font-size="9" font-family="ui-monospace,monospace">'+
+       (Math.abs(v)>=1000?fmt(v/1000,0)+'k':fmt(v,0))+'</text>';}
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#2E3B48" stroke-width="1"/>';
+
+  s.forEach((x,i)=>{const y0=Y(0),y1=Y(x.saldo);
+    g+='<rect x="'+(X(i)-bw/2)+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.max(1.5,Math.abs(y1-y0))+
+       '" rx="2" fill="'+(x.saldo<0?'#FF6E5E':'#2E6B58')+'" opacity="'+(x.k===mes?1:.72)+'"><title>'+rotulo(x.k)+' — saldo '+fmtC(x.saldo)+'</title></rect>';});
+
+  const pts=s.map((x,i)=>X(i)+','+Y(x.acc)).join(' ');
+  g+='<polyline points="'+pts+'" fill="none" stroke="#3FD6A8" stroke-width="2" stroke-linejoin="round"/>';
+  s.forEach((x,i)=>{if(x.k===mes)g+='<circle cx="'+X(i)+'" cy="'+Y(x.acc)+'" r="4" fill="#3FD6A8" stroke="#090C10" stroke-width="2"/>';});
+  s.forEach((x,i)=>{const[y,m]=x.k.split('-');
+    if(m==='01'||i===0)g+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="#586878" font-size="9" font-family="ui-monospace,monospace">'+y+'</text>';});
+
+  $('#projChart').innerHTML='<div style="overflow-x:auto"><svg width="'+W+'" height="'+H+'" style="display:block">'+g+'</svg></div>'+
+    '<div style="display:flex;gap:18px;margin-top:8px;font-size:11px;color:var(--dim);font-family:var(--mono)">'+
+    '<span><i style="display:inline-block;width:9px;height:9px;background:#2E6B58;border-radius:2px;margin-right:6px"></i>saldo do mês</span>'+
+    '<span><i style="display:inline-block;width:14px;height:2px;background:#3FD6A8;margin-right:6px;vertical-align:3px"></i>acumulado</span></div>';
+
+  const pg=$('#projGrid'); pg.innerHTML='';
+  s.forEach(x=>{
+    const b=document.createElement('button'); b.type='button';
+    b.className='pm'+(x.k===mes?' atual':'');
+    b.innerHTML='<div class="m">'+rotulo(x.k)+'</div><div class="s" style="color:'+(x.saldo<0?'var(--neg)':'var(--pos)')+'">'+
+      (x.saldo<0?'−':'')+fmt(Math.abs(x.saldo))+'</div><div class="a">acum '+(x.acc<0?'−':'')+fmt(Math.abs(x.acc))+'</div>';
+    b.onclick=()=>{mes=x.k;render();};
+    pg.appendChild(b);
+  });
+}
+function renderMini(){
+  const i=MESES.indexOf(mes);
+  let acc=0; for(let j=0;j<=i;j++)acc+=calc(MESES[j]).saldo;
+  const prox=MESES.slice(i+1,i+4).map(k=>{const{saldo}=calc(k);
+    return rotulo(k).slice(0,3).toLowerCase()+' '+(saldo<0?'−':'+')+fmt(Math.abs(saldo));}).join('   ');
+  $('#miniInfo').innerHTML='acumulado até '+rotulo(mes)+' <b>'+fmtC(acc)+'</b>'+
+    (prox?'   ·   próximos: '+prox:'   ·   fim da linha do tempo — toque em + para seguir');
+}
+
+/* ---------- padrão (modal) ---------- */
+function renderPadrao(){
+  const p=ST.padrao;
+  const mk=(arr,alvo,box)=>{
+    box.innerHTML='';
+    arr.forEach(item=>{
+      const r=document.createElement('div'); r.className='row';
+      const cor=alvo==='paddesp'?(CATS[item.c]||CATS.outros).c:'var(--pos)';
+      r.innerHTML='<span class="dot" style="background:'+cor+'"></span>';
+      const nm=document.createElement('input'); nm.className='nome'; nm.value=item.n;
+      nm.oninput=()=>{item.n=nm.value.toUpperCase();salvar();};
+      nm.onblur=()=>{nm.value=nm.value.toUpperCase();renderPadrao();};
+      r.appendChild(nm);
+      if(alvo==='paddesp'){
+        const sel=document.createElement('select');sel.className='cat';
+        CAT_EDIT.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=CATS[c].ic+'  '+CATS[c].n;sel.appendChild(o);});
+        sel.value=item.c in CATS&&item.c!=='vida'?item.c:'outros';
+        sel.onchange=()=>{item.c=sel.value;renderPadrao();};
+        r.appendChild(sel);
+      }
+      const vl=document.createElement('input'); vl.className='val'; vl.value=fmt(item.v,item.v%1?2:0); vl.inputMode='decimal';
+      vl.onfocus=()=>{vl.value=item.v||'';vl.select();};
+      vl.onblur=()=>{item.v=parseNum(vl.value);renderPadrao();render();};
+      r.appendChild(vl);
+      const del=document.createElement('button');del.className='del';del.innerHTML='×';
+      del.onclick=()=>{const i=arr.indexOf(item);arr.splice(i,1);renderPadrao();render();};
+      r.appendChild(del);
+      box.appendChild(r);
+    });
+  };
+  mk(p.receitas,'padrec',$('#padRec'));
+  mk(p.despesas,'paddesp',$('#padDesp'));
+  const tv=VIDA.reduce((s,x)=>s+(+p.vida[x.k]||0),0);
+  const g=$('#padVida'); g.innerHTML='';
+  const grid=document.createElement('div'); grid.className='vida-grid';
+  VIDA.forEach(s=>{
+    const v=+p.vida[s.k]||0;
+    const el=document.createElement('div'); el.className='vitem';
+    el.innerHTML='<span class="ic" style="color:var(--c-vida)">'+s.ic+'</span><div class="t"><b>'+s.n+'</b><span>'+(tv?fmt(v/tv*100,0)+'%':'—')+'</span></div>';
+    const inp=document.createElement('input'); inp.value=fmt(v,0); inp.inputMode='decimal';
+    inp.onfocus=()=>{inp.value=v||'';inp.select();};
+    inp.onblur=()=>{p.vida[s.k]=parseNum(inp.value);renderPadrao();render();};
+    el.appendChild(inp); grid.appendChild(el);
+  });
+  g.appendChild(grid);
+  const t=document.createElement('div');
+  t.style.cssText='padding:10px 8px 0;font-family:var(--mono);font-size:12px;color:var(--dim)';
+  t.innerHTML='Total vida do padrão: <b style="color:var(--c-vida)">'+fmtC(tv)+'</b>';
+  g.appendChild(t);
+  salvar();
+}
+
+/* ---------- persistência ---------- */
+let sTmr;
+function salvar(){
+  pendente=true; clearTimeout(sTmr);
+  sTmr=setTimeout(gravarAgora,400);
+}
+async function gravarAgora(){
+  const pkg=pacote();
+  let ok=false;
+  if(idbOk) ok=await IDB.set(CHAVE,pkg);
+  if(TEM_LS){try{localStorage.setItem(CHAVE,JSON.stringify(pkg));ok=true;}catch(e){}}
+  if(window.storage){try{await window.storage.set(CHAVE,JSON.stringify(pkg));ok=true;}catch(e){}}
+  else if(!ok) mem[CHAVE]=JSON.stringify(pkg);
+  if(modo==='arquivo'){ if(await gravarNoArquivo()) pendente=false; }
+  else if(ok){ pendente=false; if(modo!=='reconectar') modo=idbOk?'aparelho':'navegador'; }
+  else if(modo!=='reconectar'){ modo='memoria'; }
+  pintarStatus();
+  return !pendente;
+}
+
+async function carregar(){
+  /* checa se o IndexedDB responde de fato */
+  idbOk=await IDB.set('__ping',1);
+  if(idbOk)await IDB.del('__ping');
+
+  /* 1º) arquivo vinculado (computador) */
+  if(idbOk&&temFS()){
+    try{
+      arqH=await IDB.get('handle');
+      if(arqH){
+        if(await prazo(arqH.queryPermission({mode:'readwrite'}),2000,'prompt')==='granted'){
+          const txt=await (await arqH.getFile()).text();
+          if(txt&&txt.trim())aplicarPacote(JSON.parse(txt));
+          if(!ST.padrao)ST.padrao=padraoBase();
+          modo='arquivo'; pintarStatus(); return;
+        }
+        modo='reconectar';
+      }
+    }catch(e){arqH=null;}
+  }
+
+  /* 2º) base do aparelho, com o navegador como rede de segurança */
+  let dado=idbOk?await IDB.get(CHAVE):null;
+  if(!dado){
+    const raw=(window.storage?await window.storage.get(CHAVE).then(r=>r?r.value:null).catch(()=>null):null)
+      ?? (TEM_LS?localStorage.getItem(CHAVE):null) ?? mem[CHAVE] ?? null;
+    if(raw){try{dado=JSON.parse(raw);}catch(e){}}
+    if(dado&&idbOk)await IDB.set(CHAVE,dado);   /* migra para a base definitiva */
+  }
+  aplicarPacote(dado);
+  if(!ST.padrao)ST.padrao=padraoBase();
+
+  if(modo!=='reconectar')
+    modo = idbOk?'aparelho' : (TEM_LS||window.storage)?'navegador' : 'memoria';
+  if(modo==='aparelho'||modo==='navegador')await fixarArmazenamento();
+  pintarStatus();
+}
+
+/* grava ao sair, ao trocar de app e ao apagar a tela — o celular pode encerrar sem aviso */
+function gravarSeSujo(){ if(pendente){clearTimeout(sTmr);gravarAgora();} }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')gravarSeSujo();});
+window.addEventListener('pagehide',gravarSeSujo);
+window.addEventListener('blur',gravarSeSujo);
+window.addEventListener('beforeunload',e=>{
+  gravarSeSujo();
+  if(pendente&&(modo==='memoria'||modo==='reconectar')){e.preventDefault();e.returnValue='';}
+});
+
+/* ---------- linha do tempo ---------- */
+function montarSelect(){
+  const sel=$('#mesAtual'); sel.innerHTML='';
+  MESES.forEach(k=>{const o=document.createElement('option'); o.value=k;
+    o.textContent=rotulo(k)+(temBase(k)?'':'  ·  projeção');
+    sel.appendChild(o);});
+  sel.value=mes;
+}
+function addMes(){
+  const ult=MESES[MESES.length-1];
+  if(ult>=TETO){toast('Limite da linha do tempo');return;}
+  ST.extras=(ST.extras||0)+1;
+  montarMeses(); montarSelect();
+  mes=MESES[MESES.length-1];
+  render(); salvar();
+  toast(rotulo(mes)+' acrescentado — preenchido com o padrão');
+}
+function tiraMes(){
+  const ult=MESES[MESES.length-1];
+  if(!ehExtra(ult)||ST.meses[ult])return;
+  ST.extras=Math.max(0,(ST.extras||0)-1);
+  montarMeses(); montarSelect();
+  if(!MESES.includes(mes))mes=MESES[MESES.length-1];
+  render(); salvar();
+  toast(rotulo(ult)+' removido');
+}
+
+/* ---------- eventos ---------- */
+function irPara(delta){
+  const i=MESES.indexOf(mes)+delta;
+  if(i>=0&&i<MESES.length){mes=MESES[i];render();}
+}
+$('#prev').onclick=()=>irPara(-1);
+$('#next').onclick=()=>irPara(1);
+$('#btMais').onclick=addMes;
+$('#btMenos').onclick=tiraMes;
+$('#mesAtual').onchange=e=>{mes=e.target.value;render();};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.key==='ArrowLeft')irPara(-1);
+  if(e.key==='ArrowRight')irPara(1);
+  if(e.key==='Escape'){$$('.ov').forEach(o=>o.classList.remove('open'));$('#drawer').classList.remove('open');$('#btProj').classList.remove('on');}
+});
+$$('[data-add]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.add;
+  if(t==='rec'){editar(mes).receitas.push({id:uid(),n:'NOVA ENTRADA',v:0});render();}
+  if(t==='desp'){editar(mes).despesas.push({id:uid(),n:'NOVA DESPESA',v:0,c:'outros'});render();}
+  if(t==='padrec'){ST.padrao.receitas.push({id:uid(),n:'NOVA ENTRADA',v:0});renderPadrao();}
+  if(t==='paddesp'){ST.padrao.despesas.push({id:uid(),n:'NOVA DESPESA',v:0,c:'outros'});renderPadrao();}
+});
+$('#btPadrao').onclick=()=>{renderPadrao();$('#ovPadrao').classList.add('open');};
+$('#btDados').onclick=()=>{
+  const n=Object.keys(ST.meses).length;
+  const est={arquivo:'gravando direto em <b>'+(arqH?arqH.name:'arquivo')+'</b>',
+             aparelho:'gravado <b>na base do aparelho</b>'+(persistido?', com proteção contra descarte automático':'')+(APP?' · rodando como app instalado':''),
+             navegador:'gravado <b>neste navegador</b> — some se você limpar os dados do site',
+             reconectar:'<b style="color:var(--warn)">arquivo desconectado</b> — toque no aviso do rodapé para religar',
+             memoria:'<b style="color:var(--neg)">nada está sendo gravado</b> — abra o painel pelo endereço https, não como arquivo solto'}[modo];
+  const nb=DADOS.edicoes?Object.keys(DADOS.edicoes).length:0;
+  $('#dadosInfo').innerHTML=(n===1?'1 mês alterado':n+' meses alterados')+' nesta sessão · '+
+    nb+' meses de lançamentos seus embutidos no app · '+
+    Object.keys(DADOS.seed).length+' meses vindos da planilha · situação: '+est;
+  $('#ovDados').classList.add('open');
+};
+$$('.ov').forEach(o=>{o.onclick=e=>{if(e.target===o)o.classList.remove('open');};});
+$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('open'));
+
+$('#btAplicar').onclick=()=>{
+  const d=editar(mes); const p=ST.padrao;
+  d.receitas=p.receitas.map(r=>({id:uid(),n:r.n,v:r.v}));
+  d.despesas=p.despesas.map(r=>({id:uid(),n:r.n,v:r.v,c:r.c}));
+  d.vida={...p.vida}; d.vidaEstimada=false;
+  render(); toast('Padrão aplicado a '+rotulo(mes));
+};
+$('#btRestaurar').onclick=()=>{
+  delete ST.meses[mes]; render();
+  toast(DADOS.edicoes&&DADOS.edicoes[mes]?'Mês restaurado com seus lançamentos'
+        :DADOS.seed[mes]?'Mês restaurado com os dados da planilha'
+        :'Mês voltou para o padrão projetado');
+};
+$('#btProj').onclick=()=>{
+  const d=$('#drawer'); d.classList.toggle('open');
+  $('#btProj').classList.toggle('on',d.classList.contains('open'));
+  $('#btProj').textContent=d.classList.contains('open')?'Projeção ▾':'Projeção ▴';
+  if(d.classList.contains('open'))renderProj();
+};
+$('#btFechaProj').onclick=()=>$('#btProj').click();
+$('#projEscopo').onclick=()=>{projFuturo=!projFuturo;renderProj();};
+
+$('#btVincular').onclick=vincularArquivo;
+$('#btAbrir').onclick=abrirArquivo;
+if(!temFS()){$('#blocoArquivo').style.display='none';}
+$('#salvoStatus').onclick=()=>{
+  if(modo==='reconectar')reconectar();
+  else if(modo==='memoria'&&temFS())vincularArquivo();
+  else $('#btDados').click();
+};
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();
+    if(modo==='reconectar')reconectar();
+    else gravarAgora().then(ok=>toast(ok?'Gravado':'Não deu para gravar — baixe uma cópia'));}
+});
+$('#btExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify({v:1,exportado:new Date().toISOString(),meses:ST.meses,padrao:ST.padrao},null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='financeiro-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(a.href); toast('Arquivo baixado');
+};
+$('#btImport').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const o=JSON.parse(rd.result);
+    aplicarPacote(o); montarSelect();
+    $('#ovDados').classList.remove('open'); render(); toast('Cópia carregada');
+  }catch(err){toast('Arquivo inválido — não deu para ler');}};
+  rd.readAsText(f); e.target.value='';
+};
+$('#btZerar').onclick=async()=>{
+  if(!confirm('Apagar todas as suas edições e voltar aos dados originais da planilha?'))return;
+  ST.meses={}; ST.padrao=padraoBase();
+  montarMeses(); montarSelect();
+  if(!MESES.includes(mes))mes=MESES[MESES.length-1];
+  if(idbOk)await IDB.set(CHAVE,pacote());
+  $('#ovDados').classList.remove('open'); render(); toast('Edições apagadas');
+};
+
+/* ---------- boot ---------- */
+(async function(){
+  montarSelect();
+  try{await prazo(carregar(),6000);}catch(e){}
+  if(!ST.padrao)ST.padrao=padraoBase();
+  montarMeses(); montarSelect();
+  if(!MESES.includes(mes))mes=MESES[0];
+  render(); pintarStatus();
+  if(modo==='memoria')setTimeout(()=>toast('Atenção: nada está sendo gravado. Veja o aviso no rodapé.'),700);
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
