@@ -50,7 +50,7 @@ Se aparecer vermelho, você abriu o arquivo direto em vez do endereço `https://
 ## Atualizar depois
 
 Repita o upload por cima e troque a linha `const VERSAO` no `sw.js`
-(`financeiro-v5` → `financeiro-v6`). Sem trocar a versão, o celular continua
+(`financeiro-v6` → `financeiro-v7`). Sem trocar a versão, o celular continua
 mostrando a versão antiga. Seus lançamentos não são afetados.
 
 ## Estender a linha do tempo
