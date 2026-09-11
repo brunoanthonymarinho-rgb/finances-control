@@ -27,6 +27,9 @@
 *{box-sizing:border-box}
 /* clip (e não hidden) impede a rolagem lateral sem quebrar o cabeçalho grudado */
 html,body{margin:0;padding:0;max-width:100%;overflow-x:clip}
+/* a contenção precisa existir em cada nível: se um filho estoura, o pai apara */
+.wrap,.main,.card,.card .body,.grupo,.grupo-b{min-width:0;max-width:100%}
+.wrap,.main{overflow-x:clip}
 body{
   background:var(--bg); color:var(--txt); font-family:var(--sans);
   font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
@@ -118,7 +121,8 @@ header{
   font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--dim);
   border-bottom:1px solid var(--line);
 }
-.card>h3 .tot{margin-left:auto;font-family:var(--mono);font-size:14px;letter-spacing:0;text-transform:none}
+.card>h3{flex-wrap:wrap}
+.card>h3 .tot{margin-left:auto;min-width:0;font-family:var(--mono);font-size:14px;letter-spacing:0;text-transform:none}
 .card .body{padding:8px 10px 12px}
 
 /* linhas editáveis */
@@ -127,7 +131,8 @@ header{
 .row:hover{background:#131A22}
 .row .dot{width:7px;height:7px;border-radius:2px;flex:none}
 .row input.nome{
-  flex:1;min-width:0;background:transparent;border:none;padding:5px 4px;border-radius:6px;
+  flex:1 1 0;width:0;min-width:0;
+  background:transparent;border:none;padding:5px 4px;border-radius:6px;
   font-size:13px;text-transform:uppercase;letter-spacing:.02em;
 }
 .row input.nome:hover,.row input.val:hover{background:#182029}
@@ -198,7 +203,7 @@ header{
 .addbtn:hover{border-color:var(--pos);color:var(--pos);background:#0F1A17}
 
 /* vida */
-.vida-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 4px 0}
+.vida-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:4px 4px 0}
 .vitem{display:flex;align-items:center;gap:9px;padding:9px 11px;background:#131A22;border:1px solid var(--line);border-radius:10px;transition:.15s}
 .vitem:hover{border-color:var(--line2)}
 .vitem .ic{font-size:15px;flex:none;filter:saturate(.85)}
@@ -291,10 +296,13 @@ header{
   font-size:12px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:90}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-@media(max-width:1080px){.main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1080px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:620px){
   .wrap{padding:0 12px}
-  .vida-grid{grid-template-columns:1fr}
+  .vida-grid{grid-template-columns:minmax(0,1fr)}
   .kpi .v{font-size:21px}
   .donutwrap{flex-direction:column;align-items:stretch}
   .donut{align-self:center}
@@ -312,15 +320,15 @@ header{
   .acts .btn{flex:1 1 auto;text-align:center}
 
   /* linhas: nada de largura fixa maior que o dedo precisa */
-  .row{padding:5px 2px;gap:5px}
-  .row .del{width:28px;height:28px;font-size:17px}
-  .row input.nome{padding:8px 4px}
-  .row input.val{width:88px;padding:8px 4px}
-  .catbox{width:32px;flex-basis:32px;height:32px}
-  .vitem{padding:11px}
-  .vitem input{width:88px;padding:7px 5px}
+  .row{padding:5px 2px;gap:4px}
+  .row .del{width:26px;height:26px;font-size:17px}
+  .row input.nome{padding:8px 3px}
+  .row input.val{width:84px;padding:8px 3px}
+  .catbox{width:30px;flex-basis:30px;height:32px}
+  .vitem{padding:10px;gap:7px}
+  .vitem input{width:84px;padding:7px 4px}
   .chk{width:26px;height:26px;flex-basis:26px}
-  .card>h3{flex-wrap:wrap;gap:7px}
+  .card>h3{gap:6px;padding:12px 12px}
   .addbtn{padding:12px}
   .btn{padding:9px 12px}
   .card .body{padding:8px 6px 12px}
@@ -334,9 +342,10 @@ header{
   .leg span{font-size:10px}
 }
 @media(max-width:380px){
-  .row input.val{width:78px}
-  .vitem input{width:78px}
-  .caixotes{grid-template-columns:1fr 1fr}
+  .row input.val{width:74px}
+  .vitem input{width:74px}
+  .catbox{width:28px;flex-basis:28px}
+  .caixotes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -1091,8 +1100,9 @@ function linha(item,alvo){
       const d=editar(mes); const t=d.despesas.find(x=>x.id===item.id);
       if(t)t.p=v; render();
     }));
+  }else{
+    r.insertAdjacentHTML('beforeend','<span class="dot" style="background:'+cor+'"></span>');
   }
-  r.insertAdjacentHTML('beforeend','<span class="dot" style="background:'+cor+'"></span>');
   const nm=document.createElement('input'); nm.className='nome'; nm.value=item.n; nm.spellcheck=false;
   nm.oninput=()=>{const d=editar(mes); const t=(alvo==='rec'?d.receitas:d.despesas).find(x=>x.id===item.id); if(t)t.n=nm.value.toUpperCase(); salvar();};
   nm.onblur=()=>{nm.value=nm.value.toUpperCase();render();};

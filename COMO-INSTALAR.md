@@ -35,7 +35,7 @@ Os arquivos novos têm os mesmos nomes dos antigos. Subir por cima já substitui
 7. Espere um ou dois minutos. Na aba **Actions**, a execução mais recente fica
    verde quando terminou.
 
-Não é preciso editar o `sw.js`: ele já vem marcado como `financeiro-v8`, e é
+Não é preciso editar o `sw.js`: ele já vem marcado como `financeiro-v9`, e é
 essa marca que faz o celular baixar a versão nova em vez de usar a antiga.
 
 ## Depois, no celular
@@ -153,6 +153,6 @@ quando e guardar no Drive.
 ## Em versões futuras
 
 Ao subir uma versão nova que eu não tenha preparado, troque a linha
-`const VERSAO` no `sw.js` (`financeiro-v8` → `financeiro-v9`). Sem trocar a
+`const VERSAO` no `sw.js` (`financeiro-v9` → `financeiro-v10`). Sem trocar a
 marca, o celular continua servindo a versão antiga do cache. Isso não afeta
 seus lançamentos.
