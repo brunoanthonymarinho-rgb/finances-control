@@ -1,6 +1,6 @@
 /* Guarda o app inteiro no aparelho para abrir sem internet.
    Trocar a versão abaixo força a atualização dos arquivos. */
-const VERSAO = 'financeiro-v6';
+const VERSAO = 'financeiro-v8';
 const ARQUIVOS = ['./', './index.html', './manifest.json',
                   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
